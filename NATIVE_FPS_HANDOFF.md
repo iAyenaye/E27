@@ -4,6 +4,7 @@
 
 ## Checkpoints
 
+- [Checkpoint 18 — pin stock update and KEmulator display boundaries](NATIVE_FPS_CHECKPOINT_18.md): verified stock bytecode offsets and mapped the screen-copy and SWT display-blit boundaries on a pinned KEmulator source revision. No runtime trace yet.
 - [Checkpoint 17 — audit game-state IDs at presents](NATIVE_FPS_CHECKPOINT_17.md): tested offline analyzer separates fresh, repeated, stale, and untracked presents for match and replay. The missing piece is an actual emulator trace with completed update IDs attached to the specific buffers presented.
 - [Checkpoint 16 — KEmulator match and replay reference](NATIVE_FPS_CHECKPOINT_16.md): user recording shows live play, replay, and return to play. Not a native FPS measurement; exact JAR/profile still to record. The clip was not uploaded to GitHub.
 - [Checkpoint 15 — isolated 30–60 Hz ball simulation](NATIVE_FPS_CHECKPOINT_15.md): independent steps work offline, but rolling and bouncing differ from stock. Not integrated.
@@ -16,6 +17,6 @@
 
 ## Resume in this order
 
-1. Use the working KEmulator setup. Record the JAR hash, emulator version/profile and configured speed/cap. Hook completed match updates and actual buffer presents at stock cadence. Carry the originating state ID with the specific buffer and log replay separately; validate the trace with `python3 tools/e27_trace_audit.py --trace trace.csv`. Do not infer IDs from paint callbacks, overlay FPS, changed pixels or video frames.
+1. Use the working KEmulator setup. Record the JAR hash, emulator version/profile and configured speed/cap. Implement the hooks mapped in checkpoint 18 at stock cadence. Carry the originating state ID with the specific buffer and log replay separately; validate the trace with `python3 tools/e27_trace_audit.py --trace trace.csv`. Do not infer IDs from paint callbacks, overlay FPS, changed pixels or video frames.
 2. At stock cadence, separate state updates from drawing while preserving side effects and order at every `f.v()` caller. Compare instrumented stock with the refactor: inputs, match clock vs wall time, camera, motion, collisions and replay transitions.
 3. Raise cadence only after the split preserves gameplay. Treat offline ball/clock tools as prototypes; cover player contact, ball ownership, boundaries and replay. Report fresh-state presentations per second, repeats, skipped states and match-clock speed independently; test live play and replay before claiming any FPS target.
