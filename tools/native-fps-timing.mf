@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+MIDlet-Name: E27 Native Timing Probe
+MIDlet-Version: 0.0.2
+MIDlet-Vendor: E27 native-fps development
+MIDlet-1: E27 Native Timing Probe,,NativeFpsTiming
+MicroEdition-Profile: MIDP-2.0
+MicroEdition-Configuration: CLDC-1.1
+
