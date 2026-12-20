@@ -1,0 +1,248 @@
+{
+  "cp28-split.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9863958058,
+      "updates": 159,
+      "presents": 160,
+      "fresh": 159,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.11929
+    },
+    {
+      "phase": "match",
+      "duration_ns": 17763124768,
+      "updates": 287,
+      "presents": 287,
+      "fresh": 287,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.157067
+    }
+  ],
+  "cp28-stock.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9860594725,
+      "updates": 159,
+      "presents": 160,
+      "fresh": 159,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.124788
+    },
+    {
+      "phase": "match",
+      "duration_ns": 17820526276,
+      "updates": 288,
+      "presents": 288,
+      "fresh": 288,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.161139
+    }
+  ],
+  "full-size-split.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9866899176,
+      "updates": 159,
+      "presents": 160,
+      "fresh": 159,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.114485
+    },
+    {
+      "phase": "match",
+      "duration_ns": 18001824417,
+      "updates": 291,
+      "presents": 291,
+      "fresh": 291,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.165028
+    }
+  ],
+  "full-size-stock.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9863837772,
+      "updates": 159,
+      "presents": 160,
+      "fresh": 159,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.119487
+    },
+    {
+      "phase": "match",
+      "duration_ns": 18132042954,
+      "updates": 293,
+      "presents": 293,
+      "fresh": 293,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.159238
+    }
+  ],
+  "full-split.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9984666105,
+      "updates": 161,
+      "presents": 162,
+      "fresh": 161,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.124725
+    },
+    {
+      "phase": "match",
+      "duration_ns": 17803214027,
+      "updates": 288,
+      "presents": 288,
+      "fresh": 288,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.176854
+    }
+  ],
+  "matched-split.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9869132303,
+      "updates": 159,
+      "presents": 160,
+      "fresh": 159,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.110839
+    },
+    {
+      "phase": "match",
+      "duration_ns": 18001377054,
+      "updates": 291,
+      "presents": 291,
+      "fresh": 291,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.16543
+    },
+    {
+      "phase": "match",
+      "duration_ns": 9303988306,
+      "updates": 150,
+      "presents": 150,
+      "fresh": 150,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.122118
+    }
+  ],
+  "matched-stock.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9927554333,
+      "updates": 160,
+      "presents": 161,
+      "fresh": 160,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.116759
+    },
+    {
+      "phase": "match",
+      "duration_ns": 17944793587,
+      "updates": 290,
+      "presents": 290,
+      "fresh": 290,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.160676
+    },
+    {
+      "phase": "match",
+      "duration_ns": 9303100367,
+      "updates": 150,
+      "presents": 150,
+      "fresh": 150,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.123657
+    }
+  ],
+  "split-run.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 25234570961,
+      "updates": 407,
+      "presents": 408,
+      "fresh": 407,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.128667
+    }
+  ],
+  "trace-only.csv": [
+    {
+      "phase": "match",
+      "duration_ns": 9990504154,
+      "updates": 161,
+      "presents": 162,
+      "fresh": 161,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 1,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.115303
+    },
+    {
+      "phase": "match",
+      "duration_ns": 17755230745,
+      "updates": 287,
+      "presents": 287,
+      "fresh": 287,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "fresh_presents_per_second": 16.164251
+    }
+  ]
+}
