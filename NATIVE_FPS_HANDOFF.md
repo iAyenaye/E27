@@ -1,19 +1,18 @@
-# E27 native FPS — checkpoint 3 / handoff
+# E27 native FPS — start here
 
-**Status: no playable high-FPS build.** The original archive is unchanged. [Checkpoint 1](NATIVE_FPS.md) maps the update/draw loop; [checkpoint 2](NATIVE_FPS_BASELINE.md) records the stock FreeJ2ME startup error and how to reproduce it. This checkpoint adds an isolated stock-vs-candidate physics test, not a game patch.
+**Goal:** new gameplay states at a higher frame rate, without interpolation or generated frames, and without speeding up a match. **Status:** no playable high-FPS E27 JAR yet. The original archive and `main` are unchanged.
 
-## Verified test
+## Latest work
 
-`tools/AirborneStepProbe.java` calls the original `e.c()` unit with deterministic, unowned, zero-spin test states chosen to stay away from collision branches. An independent integer reference matched original position and velocity exactly in 9,600 transitions. A separate candidate advances gravity, drag and position independently at 31 ms per step; it does not interpolate. Its position error relative to one stock 62 ms tick was at most 3.99 engine units. At 496 ms, its mean error was 23.75 and its maximum error was 44.46 engine units. This is **measured drift**, not equivalence. The candidate is desktop-only test code, not CLDC-ready, and it does not render, cover contact/spin, or advance players.
+- [Checkpoint 8](NATIVE_FPS_CHECKPOINT_8.md): build recipe, normal and paint-stress results, KEmulator test instructions, and bytecode locations showing why the match draw method cannot simply run twice as often.
+- [Checkpoint 6](NATIVE_FPS_CHECKPOINT_6.md): user video of the original standalone probe, not gameplay.
+- [Checkpoint 5](NATIVE_FPS_CHECKPOINT_5.md): original standalone probe and FreeJ2ME presenter measurement.
+- [Checkpoint 4](NATIVE_FPS_CHECKPOINT_4.md): independently computed fixed-point 31 ms ball steps, with measured drift (airborne only).
+- [Checkpoint 3](https://github.com/iAyenaye/E27/blob/d7ac8962068431f6a8bd731c537ee62300f820f6/NATIVE_FPS_HANDOFF.md): stock-vs-candidate airborne test and reproduction recipe.
+- [Stock startup and bytecode baseline](NATIVE_FPS_BASELINE.md) and [initial timing map](NATIVE_FPS.md).
 
-To rerun, use the same inputs as checkpoint 2. In that build recipe, add `tools/AirborneStepProbe.java` to the `javac` command, then run (POSIX):
+## Resume next
 
-```sh
-java -Djava.awt.headless=true -cp 'classes:eFootball_2027_Fixed.jar' AirborneStepProbe
-```
-
-## Continue from here
-
-1. Keep this test as a regression oracle; expand the fixture suite to low-speed motion, spin, ground bounce, field bounds, and player contact. Prototype a fixed-point half-step with fractional remainders and compare both positions and velocities at the same wall-clock instants.
-2. Trace per-tick player movement, camera and animation independently. Keep match clocks and AI-decision cadence at the old rate until their assumptions are covered, while advancing and drawing fresh motion states at the higher rate. Separate persistent effects from render-only operations in `f.v()`. Do not bump `au` on its own.
-3. For integration testing, use a copy or emulator setup that runs the stock distribution as supplied, with startup checks intact. Record the stock match and replay before measuring unique rendered gameplay states and comparing match speed in a candidate. No test so far establishes actual gameplay FPS.
+1. Run the **untouched original E27 JAR** in the user's normal emulator setup. Record a real match, including replay, and note the clock and visible cadence. FreeJ2ME showed the stock name/vendor alert; the user's video did not test the game. If the original will not open in the user's setup either, use a known-working stock distribution/setup for comparison, with startup checks intact.
+2. Run the new standalone probe (`sh tools/test-native-fps-timing.sh` builds it; see checkpoint 8) in KEmulator to distinguish simulation from drawing or presentation limits. This is a separate test from the stock match baseline.
+3. Use the checkpoint 8 offsets to begin isolating state mutation from `f.v()` at the old rate first. Then migrate ball and player motion, contacts, camera, and animation to genuine 31 ms simulation steps while preserving the old clock and decision cadence. Compare a patched match against the stock match before making any FPS claim. Do not bump `au` alone or count repaint requests as new gameplay frames.
