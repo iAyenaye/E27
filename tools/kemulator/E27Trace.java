@@ -20,7 +20,8 @@ public final class E27Trace implements Opcodes {
     private static final String F_SHA = "52135c0d48e8f96708fa9479cddecc83fda36199d68460f2ae6dc21c7aee5ac0";
     private static final ThreadLocal<Paint> PAINT = new ThreadLocal<>();
     private static final String FILE = System.getProperty("e27.trace");
-    private static final Capture CAPTURE = FILE == null ? null : new Capture(200_000);
+    private static final boolean PARITY = FILE != null && Boolean.getBoolean("e27.parity");
+    private static final Capture CAPTURE = FILE == null ? null : new Capture(200_000, PARITY);
     public static final Object BUFFER_LOCK = new Object();
     // Called only under BUFFER_LOCK, together with the corresponding pixel copy/blit.
     private static final Map<Object, Tag> BUFFER_TAGS = new WeakHashMap<>();
@@ -76,6 +77,12 @@ public final class E27Trace implements Opcodes {
     public static void liveUpdate() {
         Paint paint = PAINT.get();
         if (paint != null) paint.update = CAPTURE.live();
+    }
+
+    /** Samples only stock fields used by the regular-time HUD, after a live update. */
+    public static void liveUpdate(int ticks, int scale, int end) {
+        Paint paint = PAINT.get();
+        if (paint != null) paint.update = CAPTURE.live(ticks, scale, end);
     }
 
     public static void liveDraw() {
@@ -142,7 +149,14 @@ public final class E27Trace implements Opcodes {
                         if (opcode == RETURN) {
                             ++returns;
                             if (update) {
-                                if (returns == 3) hook("liveUpdate", "()V");
+                                if (returns == 3) {
+                                    if (PARITY) {
+                                        super.visitFieldInsn(GETSTATIC, "f", "R", "I");
+                                        super.visitFieldInsn(GETSTATIC, "f", "U", "I");
+                                        super.visitFieldInsn(GETSTATIC, "f", "S", "I");
+                                        hook("liveUpdate", "(III)V");
+                                    } else hook("liveUpdate", "()V");
+                                }
                             } else hook(returns == 1 ? "replayDraw" : "liveDraw", "()V");
                         }
                         super.visitInsn(opcode);
@@ -150,7 +164,7 @@ public final class E27Trace implements Opcodes {
                     @Override public void visitMaxs(int stack, int locals) {
                         if (returns != 3 || (!update && slots == 0))
                             throw new IllegalStateException("E27 trace hook shape changed");
-                        super.visitMaxs(stack + (update ? 0 : 1), locals);
+                        super.visitMaxs(stack + (update ? (PARITY ? 3 : 0) : 1), locals);
                     }
                 };
             }
@@ -160,22 +174,32 @@ public final class E27Trace implements Opcodes {
     static final class Capture {
         private final int limit;
         private final ArrayList<String> rows = new ArrayList<>();
+        private final ArrayList<String> samples;
         private final long origin = System.nanoTime();
         private long epoch, start;
         private String phase;
         private int id, slot = -1;
         private boolean overflow, stopped;
 
-        Capture(int limit) {
+        Capture(int limit) { this(limit, false); }
+
+        Capture(int limit, boolean parity) {
             this.limit = limit;
             rows.add("ns,event,phase,state_id");
+            samples = parity ? new ArrayList<>() : null;
+            if (samples != null) samples.add("ns,phase,state_id,clock_ticks,clock_scale,clock_end,replay_slot");
         }
 
         private long now() { return System.nanoTime() - origin; }
 
         private void row(long ns, String event, String value) {
             if (stopped || overflow) return;
-            if (rows.size() == limit) { overflow = true; rows.clear(); return; }
+            if (rows.size() == limit) {
+                overflow = true;
+                rows.clear();
+                if (samples != null) samples.clear();
+                return;
+            }
             rows.add(ns + "," + event + "," + phase + "," + value);
         }
 
@@ -190,12 +214,22 @@ public final class E27Trace implements Opcodes {
             row(start, "begin", "");
         }
 
-        private Tag commit() {
-            row(now(), "commit", Integer.toString(++id));
+        private Tag commit(int ticks, int scale, int end) {
+            long ns = now();
+            row(ns, "commit", Integer.toString(++id));
+            if (samples != null && !stopped && !overflow) {
+                String payload = slot < 0 ? ticks + "," + scale + "," + end + "," : ",,," + slot;
+                samples.add(ns + "," + phase + "," + id + "," + payload);
+            }
             return new Tag(epoch, id);
         }
 
-        synchronized Tag live() { open("match"); return commit(); }
+        synchronized Tag live() { return live(0, 0, 0); }
+
+        synchronized Tag live(int ticks, int scale, int end) {
+            open("match");
+            return commit(ticks, scale, end);
+        }
 
         synchronized Tag replay(int index) {
             if (index < 0 || index >= 160) { close(); return null; }
@@ -204,7 +238,7 @@ public final class E27Trace implements Opcodes {
             open("replay");
             if (slot == index) return new Tag(epoch, id);
             slot = index;
-            return commit();
+            return commit(0, 0, 0);
         }
 
         synchronized void present(Tag tag) {
@@ -225,8 +259,19 @@ public final class E27Trace implements Opcodes {
             stopped = true;
             if (overflow) throw new IOException("overrun; discard the capture");
             if (rows.size() <= 1) throw new IOException("no gameplay or replay windows captured");
-            Files.write(target, rows, StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE_NEW,
-                    java.nio.file.StandardOpenOption.WRITE);
+            if (samples == null) {
+                Files.write(target, rows, StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE_NEW,
+                        java.nio.file.StandardOpenOption.WRITE);
+            } else {
+                Path sidecar = target.resolveSibling(target.getFileName().toString() + ".samples.csv");
+                try (java.io.BufferedWriter trace = Files.newBufferedWriter(target, StandardCharsets.UTF_8,
+                        java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE);
+                     java.io.BufferedWriter state = Files.newBufferedWriter(sidecar, StandardCharsets.UTF_8,
+                        java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)) {
+                    for (String line : rows) { trace.write(line); trace.newLine(); }
+                    for (String line : samples) { state.write(line); state.newLine(); }
+                }
+            }
         }
     }
 }
