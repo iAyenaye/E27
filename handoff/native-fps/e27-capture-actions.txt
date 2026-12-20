@@ -1,0 +1,44 @@
+click:673:550
+wait:39
+focus
+5:0.22
+wait:1
+5:0.22
+wait:1
+5:0.22
+wait:2
+F1
+wait:2
+5:0.22
+wait:1
+5:0.22
+wait:1
+5:0.22
+wait:2
+5:0.22
+wait:6
+F2
+wait:1
+Down
+snap:Tutorial pause
+5:0.22
+wait:3
+snap:After skip
+5:0.22
+Right:2
+wait:3
+snap:Live first
+Up:2
+5:0.22
+wait:6
+snap:Live later
+F2
+wait:1
+snap:Match pause
+Down
+snap:Next item
+5:0.22
+wait:2
+snap:Selected item
+wait:5
+snap:After 5 seconds

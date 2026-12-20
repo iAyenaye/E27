@@ -1,0 +1,31 @@
+--- a/tools/kemulator/install_e27_replay_split.py
++++ b/tools/kemulator/install_e27_replay_split.py
+@@ -20,13 +20,11 @@
+         'if ("f".equals(s) && (E27Trace.enabled() || Boolean.getBoolean("e27.replaySplit"))) {')
+     text = replace(text,
+         'if (e27Bytes != null) visitor = E27Trace.instrument(s, e27Bytes, visitor);',
+-        'if (e27Bytes != null) {
+-'
+-        '					visitor = E27Trace.instrument(s, e27Bytes, visitor);
+-'
+-        '					visitor = E27ReplaySplit.instrument(s, e27Bytes, visitor);
+-'
+-        '				}')
++        '\n'.join((
++            'if (e27Bytes != null) {',
++            '\t' * 5 + 'visitor = E27Trace.instrument(s, e27Bytes, visitor);',
++            '\t' * 5 + 'visitor = E27ReplaySplit.instrument(s, e27Bytes, visitor);',
++            '\t' * 4 + '}')))
+     files[loader] = text
+     files[SPLIT] = (Path(__file__).parent / 'replay_split' / SPLIT.name).read_text(encoding='utf-8')
+     return files
+@@ -51,8 +49,7 @@
+                 (root / path).write_bytes(text.encode('utf-8'))
+         print(('Checked' if args.check else 'Installed') + f' E27 replay-split and trace integration ({len(files)} files)')
+     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+-        p.exit(2, str(exc) + '
+-')
++        p.exit(2, f'{exc}\n')
+ 
+ 
+ if __name__ == '__main__':
