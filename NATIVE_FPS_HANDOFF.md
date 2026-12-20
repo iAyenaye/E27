@@ -1,5 +1,7 @@
 # E27 native FPS — start here
 
+**Start with [checkpoint 29](NATIVE_FPS_CHECKPOINT_29.md).** It contains the tested parity diagnostics, the existing kickoff/replay evidence, and the exact next runtime comparison. The earlier handoff below is retained for history.
+
 **Goal:** up to 60 frames per second, each game-rendered from a freshly advanced game state. No generated/interpolated frames, deliberate repeats, or match speed-up. **Status:** stock live-match and replay have now been measured with state-to-blit tracing; no playable higher-FPS E27 JAR exists. Work on `native-fps`; leave `main`, the stock archive, and startup checks untouched.
 
 ## Latest checkpoint
