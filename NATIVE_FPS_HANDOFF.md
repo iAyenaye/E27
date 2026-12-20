@@ -4,6 +4,7 @@
 
 ## Checkpoints
 
+- [Checkpoint 20 — stop point and runtime blocker](NATIVE_FPS_CHECKPOINT_20.md): stock and instrumented KEmulator sources compiled; the sandbox could not start the SWT display, so no actual gameplay trace yet. Resume on the working KEmulator setup.
 - [Checkpoint 19 — opt-in KEmulator state-to-blit tracing](NATIVE_FPS_CHECKPOINT_19.md): installer and in-memory hooks built against pinned nnmod source. No stock gameplay trace or higher-FPS build yet.
 - [Checkpoint 18 — pin stock update and KEmulator display boundaries](NATIVE_FPS_CHECKPOINT_18.md): verified stock bytecode offsets and mapped the screen-copy and SWT display-blit boundaries on a pinned KEmulator source revision. No runtime trace yet.
 - [Checkpoint 17 — audit game-state IDs at presents](NATIVE_FPS_CHECKPOINT_17.md): tested offline analyzer separates fresh, repeated, stale, and untracked presents for match and replay. The missing piece is an actual emulator trace with completed update IDs attached to the specific buffers presented.
