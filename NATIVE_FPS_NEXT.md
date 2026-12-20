@@ -1,0 +1,18 @@
+# E27 native FPS — start here
+
+**True 60 FPS is not implemented.** Target: up to 60 genuinely new game-simulated states presented per second at normal match speed. Do not count repeated redraws, interpolation, generated frames, or updates that never reach a successful blit. Successful SWT blits are not a monitor scanout measurement.
+
+## What is on this branch
+
+This handoff adds files only; it does not apply either patch or modify the game archive, limiter, or emulator source. Base: E27 `1918bee75eab169c908e359da3214568c41407bc` on `native-fps`. Start with [checkpoint 24](NATIVE_FPS_CHECKPOINT_24.md) for pinned KEmulator build and four-mode verification instructions and [checkpoint 25](NATIVE_FPS_CHECKPOINT_25.md) for the live capture and its limits.
+
+- [Installer-only patch](handoff/native-fps/e27-replay-installer.patch): fixes Python string literals on the E27 side. Use this on a clean base worktree to reproduce checkpoint 25. The previous run verified all four trace/split modes and measured 291 completed live states and 291 fresh SWT blits in 18.001 seconds (**16.166/s**) at the unchanged 62 ms cadence, with the two-helper split enabled. No split-enabled replay or runtime parity was demonstrated.
+- [Full cadence-separation patch](handoff/native-fps/e27-stock-cadence-separation.patch): alternative to the installer-only patch, not a follow-on to apply on top of it. Includes the installer fix and extracts pause input, overlay countdown, notification countdown and fade countdown while keeping them at their stock call sites. The two replay helpers are retained, for six helpers total. The previous run rebuilt KEmulator and passed JVM verification for all four trace/split modes. SWT did not load in that test environment, so there is **no live match or replay result for this full patch**.
+- [Raw trace](handoff/native-fps/e27-split-live.csv) and [capture inputs](handoff/native-fps/e27-capture-actions.txt) belong to checkpoint 25, not the full cadence-separation patch. The capture inputs opened Formation when attempting Replay, so don't use the last steps as a working replay recipe.
+
+## Continue in this order
+
+1. Use separate clean worktrees at the base (or start from this handoff commit, which only adds documentation and artifacts). Run `git apply --check` before applying exactly one patch from the E27 root. Use a clean KEmulator checkout at `shinovon/KEmulator@f4c081e47801dd8dbedaf0e081fa7433dee88fe3` with JDK 8. Run `python3 tools/kemulator/install_e27_replay_split.py /path/to/KEmulator --check`, install, build, and repeat checkpoint 24's four separate `-Xverify:all` runs. Record the environment and stock JAR hash.
+2. Get a working SWT frontend. At stock cadence and 1× speed, trace a regular match and explicitly select Replay for forward playback. Hold device, renderer, flush mode, limiter, and inputs constant. Compare split off/on and the full patch. Check wall time against the readable match clock, ball and player motion, collisions, camera, pause, and replay slot order. Similar FPS alone does not establish parity.
+3. Only after parity, separate remaining state writes from drawing and test shorter simulation steps. Keep physics, inputs, gameplay timers, and replay on the correct time base. Do not simply lower the sleep interval or raise the present cap.
+4. For each candidate cadence, report capture duration, committed updates, distinct new state IDs on successful blits, dropped/duplicated/stale/untracked states, and match-clock versus wall-time progression. Measure live play and replay separately. Don't label a build 60 FPS without evidence.

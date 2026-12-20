@@ -1,0 +1,162 @@
+diff --git a/tools/kemulator/install_e27_replay_split.py b/tools/kemulator/install_e27_replay_split.py
+--- a/tools/kemulator/install_e27_replay_split.py
++++ b/tools/kemulator/install_e27_replay_split.py
+@@ -20,13 +20,11 @@
+         'if ("f".equals(s) && (E27Trace.enabled() || Boolean.getBoolean("e27.replaySplit"))) {')
+     text = replace(text,
+         'if (e27Bytes != null) visitor = E27Trace.instrument(s, e27Bytes, visitor);',
+-        'if (e27Bytes != null) {
+-'
+-        '					visitor = E27Trace.instrument(s, e27Bytes, visitor);
+-'
+-        '					visitor = E27ReplaySplit.instrument(s, e27Bytes, visitor);
+-'
+-        '				}')
++        '\n'.join((
++            'if (e27Bytes != null) {',
++            '	' * 5 + 'visitor = E27Trace.instrument(s, e27Bytes, visitor);',
++            '	' * 5 + 'visitor = E27ReplaySplit.instrument(s, e27Bytes, visitor);',
++            '	' * 4 + '}')))
+     files[loader] = text
+     files[SPLIT] = (Path(__file__).parent / 'replay_split' / SPLIT.name).read_text(encoding='utf-8')
+     return files
+@@ -51,8 +49,7 @@
+                 (root / path).write_bytes(text.encode('utf-8'))
+         print(('Checked' if args.check else 'Installed') + f' E27 replay-split and trace integration ({len(files)} files)')
+     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+-        p.exit(2, str(exc) + '
+-')
++        p.exit(2, str(exc) + '\n')
+ 
+ 
+ if __name__ == '__main__':
+diff --git a/tools/kemulator/replay_split/E27ReplaySplit.java b/tools/kemulator/replay_split/E27ReplaySplit.java
+--- a/tools/kemulator/replay_split/E27ReplaySplit.java
++++ b/tools/kemulator/replay_split/E27ReplaySplit.java
+@@ -22,26 +22,41 @@
+         return new ClassNode(ASM5) {
+             @Override public void visitEnd() {
+                 MethodNode render = null;
++                MethodNode fade = null;
+                 for (Object value : methods) {
+                     MethodNode m = (MethodNode) value;
+                     if ("v".equals(m.name) && "()V".equals(m.desc)) render = m;
++                    if ("M".equals(m.name) && "()V".equals(m.desc)) fade = m;
+                     if (m.name.startsWith("e27$")) throw new IllegalStateException("Unexpected e27$ method");
+                 }
+-                if (render == null || (render.access & ACC_STATIC) == 0 || !render.tryCatchBlocks.isEmpty()) {
++                if (!supported(render) || !supported(fade)) {
+                     throw new IllegalStateException("Unexpected stock renderer");
+                 }
+                 // Later extraction first so the original ordinal of the earlier one stays valid.
+-                extract(render, 1933, 1964, "e27$recordReplay", "([I)V", new int[] {4}, new int[] {ALOAD}, -1);
++                // Keep state mutations at their original call sites and cadence.
++                extract(render, 3620, 3628, "e27$applyPauseInput", "()V",
++                        new int[0], new int[0], -1, RETURN);
++                extract(render, 3556, 3565, "e27$tickNotificationCountdown", "()V",
++                        new int[0], new int[0], -1, GETSTATIC);
++                extract(render, 3302, 3312, "e27$tickOverlayCountdown", "()V",
++                        new int[0], new int[0], -1, INVOKESTATIC);
++                extract(fade, 42, 46, "e27$tickFadeCountdown", "()V",
++                        new int[0], new int[0], -1, RETURN);
++                extract(render, 1933, 1964, "e27$recordReplay", "([I)V", new int[] {4}, new int[] {ALOAD}, -1, GETSTATIC);
+                 extract(render, 740, 864, "e27$advanceReplay", "(ZZZZ)V", new int[] {13, 15, 16, 17},
+-                        new int[] {ILOAD, ILOAD, ILOAD, ILOAD}, 18);
++                        new int[] {ILOAD, ILOAD, ILOAD, ILOAD}, 18, GETSTATIC);
+                 accept(next);
+             }
+ 
++            private boolean supported(MethodNode method) {
++                return method != null && (method.access & ACC_STATIC) != 0 && method.tryCatchBlocks.isEmpty();
++            }
++
+             private void extract(MethodNode origin, int first, int after, String helper, String desc,
+-                                 int[] arguments, int[] loadOpcodes, int scratch) {
++                                 int[] arguments, int[] loadOpcodes, int scratch, int endOpcode) {
+                 AbstractInsnNode start = at(origin.instructions, first);
+                 AbstractInsnNode end = at(origin.instructions, after);
+-                require(end.getOpcode() == GETSTATIC && (start.getOpcode() == GETSTATIC || start.getOpcode() == ILOAD));
++                require(end.getOpcode() == endOpcode && (start.getOpcode() == GETSTATIC || start.getOpcode() == ILOAD));
+                 // Keep labels immediately before start at the call site, and labels before end at the join.
+                 AbstractInsnNode stop = end;
+                 while (stop.getPrevious() != null && stop.getPrevious().getOpcode() < 0) stop = stop.getPrevious();
+diff --git a/tools/kemulator/replay_split/TestReplaySplitIntegration.java b/tools/kemulator/replay_split/TestReplaySplitIntegration.java
+--- a/tools/kemulator/replay_split/TestReplaySplitIntegration.java
++++ b/tools/kemulator/replay_split/TestReplaySplitIntegration.java
+@@ -37,7 +37,7 @@
+                 }
+                 helpers++;
+             }
+-            if (helpers != (split ? 2 : 0)) throw new AssertionError("helper count " + helpers);
++            if (helpers != (split ? 6 : 0)) throw new AssertionError("helper count " + helpers);
+             System.out.println("Class-loader verification passed: trace=" + E27Trace.enabled() + ", split=" + split);
+         } finally {
+             Emulator.midletJar = null;
+diff --git a/tools/kemulator/replay_split/TestSplit.java b/tools/kemulator/replay_split/TestSplit.java
+--- a/tools/kemulator/replay_split/TestSplit.java
++++ b/tools/kemulator/replay_split/TestSplit.java
+@@ -35,8 +35,9 @@
+       }
+     };
+     Class<?> f = Class.forName("f", false, loader);
+-    for (String s : new String[]{"e27$recordReplay", "e27$advanceReplay"}) {
+-      Method m = f.getDeclaredMethod(s,s.endsWith("recordReplay") ? new Class[]{int[].class} : new Class[]{boolean.class,boolean.class,boolean.class,boolean.class});
++    for (String s : new String[]{"e27$recordReplay", "e27$advanceReplay", "e27$tickOverlayCountdown",
++        "e27$tickNotificationCountdown", "e27$applyPauseInput", "e27$tickFadeCountdown"}) {
++      Method m = f.getDeclaredMethod(s,s.endsWith("recordReplay") ? new Class[]{int[].class} : s.endsWith("advanceReplay") ? new Class[]{boolean.class,boolean.class,boolean.class,boolean.class} : new Class[0]);
+       if (!Modifier.isPrivate(m.getModifiers()) || !Modifier.isStatic(m.getModifiers())) throw new AssertionError(s);
+     }
+     Files.write(Paths.get("output/f.class"), result);
+diff --git a/tools/kemulator/replay_split/verify_replay_split.py b/tools/kemulator/replay_split/verify_replay_split.py
+--- a/tools/kemulator/replay_split/verify_replay_split.py
++++ b/tools/kemulator/replay_split/verify_replay_split.py
+@@ -39,25 +39,38 @@
+ 
+ def main(stock, candidate):
+     a, b = methods(stock), methods(candidate)
+-    assert len(b) == len(a)+2 and a.keys() <= b.keys(), (set(a)-set(b), set(b)-set(a))
+-    v = 'public static final void v();'
+-    for key in a:
+-        if key != v:
+-            assert normalize(a[key]) == normalize(b[key]), key
+-    parent = a[v][:]
+-    for low, high, key, remap, load, call in [
++    assert len(b) == len(a)+6 and a.keys() <= b.keys(), (set(a)-set(b), set(b)-set(a))
++    render = 'public static final void v();'
++    fade = 'private static void M();'
++    for key in a.keys() - {render, fade}:
++        assert normalize(a[key]) == normalize(b[key]), key
++    replay = [
+         (1660, 1942, 'private static void e27$advanceReplay(boolean, boolean, boolean, boolean);',
+          {13:0,15:1,16:2,17:3,18:4}, ['iload 13','iload 15','iload 16','iload 17'], 'e27$advanceReplay:(ZZZZ)V'),
+         (4238, 4301, 'private static void e27$recordReplay(int[]);',
+          {4:0}, ['aload 4'], 'e27$recordReplay:([I)V'),
+-    ]:
+-        stock_region = [(o,s) for o,s in a[v] if low <= o < high] + [(high,'return')]
++    ]
++    state = [
++        (render, 7066, 7088, 'e27$tickOverlayCountdown'),
++        (render, 7662, 7683, 'e27$tickNotificationCountdown'),
++        (render, 7808, 7823, 'e27$applyPauseInput'),
++        (fade, 82, 90, 'e27$tickFadeCountdown'),
++    ]
++    splits = [(render, *region) for region in replay] + [
++        (owner, low, high, 'private static void ' + name + '();', {}, [], name + ':()V')
++        for owner, low, high, name in state
++    ]
++    parents = {key: a[key][:] for key in (render, fade)}
++    for owner, low, high, key, remap, load, call in splits:
++        stock_region = [(o,s) for o,s in a[owner] if low <= o < high] + [(high,'return')]
+         assert normalize(stock_region, remap) == normalize(b[key]), key
++        parent = parents[owner]
+         i = next(i for i,(o,_) in enumerate(parent) if o == low)
+         j = next(i for i,(o,_) in enumerate(parent) if o == high)
+         parent[i:j] = [(low+n,s) for n,s in enumerate(load+['invokestatic #0 // Method '+call])]
+-    assert normalize(parent) == normalize(b[v]), v
+-    print(f'{len(a)-1} unchanged methods; both extracted regions and call positions match stock.')
++    for key, parent in parents.items():
++        assert normalize(parent) == normalize(b[key]), key
++    print(f'{len(a)-2} unchanged methods; all six extracted regions and call positions match stock.')
+ 
+ if __name__ == '__main__':
+     main(*sys.argv[1:])
