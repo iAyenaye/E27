@@ -44,3 +44,25 @@ After a reproducible stock baseline, complete the `b.paint()`, `bP()`, `f.v()` a
 - The prior stock CP15/split-control evidence is fixture-level only and does not demonstrate full match determinism or renderer parity.
 
 All claims above distinguish observed evidence from unfinished work. Update this file again with exact new commands/results, any first mismatch, and the next exact command; never describe an unrun test as passed.
+
+---
+
+## Continuation checkpoint — 2026-12-21 04:42 UTC+03
+
+### Work since the preceding checkpoint
+
+- Re-read the checkpoint status, pinned test-only KEmulator tracing source, historical checkpoint-31 comparator, and the supplied decompiled stock source. No repository gameplay files, JARs, startup logic, `main`, or strict-verification tools were changed or invoked in this continuation.
+- Source inspection confirms RNG method `h.c(stream, bound)` advances `h`'s per-stream LCG state (`state = state * 25214903917 + 11`, masked to 48 bits) and returns a bounded value. `h.a(int)` initializes a 100-entry seed array from `System.currentTimeMillis()`; `h.a(long)` assigns entry 0. This identifies the generator shape, but does **not** establish every call site, runtime stream mapping, reseed path, or per-tick consumption. No RNG recorder was added.
+- Reconfirmed from `b.paint()` that it increments `b.p`, updates key-edge/repeat state in `c[0..9]` (including `c[8]` and `c[2]`), then performs state dispatch that combines transitions, gameplay and draw work. `b.bP()` calls `f.o()` then `f.v()`; those boundaries alone do not establish a safe simulation commit point. No complete gameplay state-field map, frame-counter inventory, or position-read-site count is available.
+- Recorder feasibility remains unproven: the existing E27Trace instrumentation tags repaint/replay windows and samples a few HUD clock fields, not complete state or RNG at a consistent tick boundary. No recorder build or trace run occurred. No valid two-run baseline was collected; no mismatch is reported because there are no gameplay traces.
+
+### Exact commands/results in this continuation
+
+- Archive/source review was performed with isolated Python `tarfile` inspections of `e27-ref-inspection.tar.gz` and `e27-checkpoint.tar.gz`; these are read-only analyses, not game/emulator runs. No exact simulator, emulator, comparator, fixture, recorder, or `javap` command was run in this continuation.
+- The prior one-shot strict verifier availability check remains the only check: `command -v preverify` → no executable found (exit 1). Do not retry it. No CLDC compatibility claim.
+
+### Stop point and next action
+
+Stopped before editing gameplay or starting an emulator, as requested for this checkpoint. On resumption, first recover/prepare the archived stock bytecode workspace and run `javap -p -c -classpath /tmp/classes h` only if `/tmp/classes` is recreated from the unchanged stock JAR; then enumerate all RNG call sites/reseed operations and verify candidate tick-boundary hooks against exact bytecode control flow. Build a test-only recorder only after the boundary and canonical field mapping are verified. Keep startup checks intact; if no compatible emulator reaches gameplay, report that blocker and do not proceed to FPS changes.
+
+No new live/replay parity result, fixture rerun, measurement, 30 FPS result, or renderer change is claimed.
