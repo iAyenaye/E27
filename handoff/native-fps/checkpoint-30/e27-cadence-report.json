@@ -1,0 +1,141 @@
+{
+  "trace_only": {
+    "match": {
+      "window": 2,
+      "interval_start_ns": 85410236403,
+      "interval_end_ns": 93842124389,
+      "wall_seconds": 8.431887986,
+      "updates": 136,
+      "fresh_blits": 136,
+      "fresh_blits_per_second": 16.129246525310755,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "whole_window": {
+        "phase": "match",
+        "duration_ns": 46512334708,
+        "updates": 751,
+        "presents": 751,
+        "fresh": 751,
+        "repeated": 0,
+        "stale": 0,
+        "untracked": 0,
+        "not_freshly_presented": 0,
+        "fresh_presents_per_second": 16.146255
+      },
+      "start_hud_seconds": 0,
+      "end_hud_seconds": 153,
+      "hud_delta_seconds": 153,
+      "clock_scale": 18,
+      "regular_time_end_ticks": 2400,
+      "sim_ticks_per_wall_second": 16.129246525310755,
+      "hud_seconds_per_wall_second": 18.1454023409746
+    },
+    "replay": {
+      "window": 3,
+      "interval_start_ns": 94966956962,
+      "interval_end_ns": 101407562682,
+      "wall_seconds": 6.44060572,
+      "updates": 104,
+      "fresh_blits": 104,
+      "fresh_blits_per_second": 16.147549550665556,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "whole_window": {
+        "phase": "replay",
+        "duration_ns": 6441595141,
+        "updates": 105,
+        "presents": 104,
+        "fresh": 104,
+        "repeated": 0,
+        "stale": 0,
+        "untracked": 0,
+        "not_freshly_presented": 1,
+        "fresh_presents_per_second": 16.145069
+      },
+      "first_slot": 20,
+      "last_slot": 124,
+      "distinct_slots": 105,
+      "slot_advances_per_wall_second": 16.147549550665556
+    }
+  },
+  "full_split": {
+    "match": {
+      "window": 2,
+      "interval_start_ns": 85456666289,
+      "interval_end_ns": 93833697297,
+      "wall_seconds": 8.377031008,
+      "updates": 135,
+      "fresh_blits": 135,
+      "fresh_blits_per_second": 16.115494841916668,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "whole_window": {
+        "phase": "match",
+        "duration_ns": 46521697494,
+        "updates": 751,
+        "presents": 751,
+        "fresh": 751,
+        "repeated": 0,
+        "stale": 0,
+        "untracked": 0,
+        "not_freshly_presented": 0,
+        "fresh_presents_per_second": 16.143005
+      },
+      "start_hud_seconds": 0,
+      "end_hud_seconds": 151,
+      "hud_delta_seconds": 151,
+      "clock_scale": 18,
+      "regular_time_end_ticks": 2400,
+      "sim_ticks_per_wall_second": 16.115494841916668,
+      "hud_seconds_per_wall_second": 18.129931697156252
+    },
+    "replay": {
+      "window": 3,
+      "interval_start_ns": 94955879169,
+      "interval_end_ns": 101338609330,
+      "wall_seconds": 6.382730161,
+      "updates": 103,
+      "fresh_blits": 103,
+      "fresh_blits_per_second": 16.13729507622843,
+      "repeated": 0,
+      "stale": 0,
+      "untracked": 0,
+      "not_freshly_presented": 0,
+      "whole_window": {
+        "phase": "replay",
+        "duration_ns": 6426650688,
+        "updates": 104,
+        "presents": 104,
+        "fresh": 104,
+        "repeated": 0,
+        "stale": 0,
+        "untracked": 0,
+        "not_freshly_presented": 0,
+        "fresh_presents_per_second": 16.182613
+      },
+      "first_slot": 20,
+      "last_slot": 123,
+      "distinct_slots": 104,
+      "slot_advances_per_wall_second": 16.13729507622843
+    }
+  },
+  "rate_delta_fraction": {
+    "match_clock": -0.0008525930441020124,
+    "replay_slots": -0.0006350483338014579
+  },
+  "within_cadence_tolerance": true,
+  "tolerance_fraction": 0.03,
+  "gameplay_parity_verified": false,
+  "visual_checks_required": [
+    "kickoff and HUD clock",
+    "matched player/ball/camera/contact inputs",
+    "pause/resume",
+    "forward replay without scrubbing"
+  ]
+}
