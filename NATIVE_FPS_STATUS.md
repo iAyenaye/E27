@@ -4,6 +4,33 @@
 **Branch:** `checkpoint/current-status-2026-12-21` (branched from `native-fps`; do not merge or push to `main` without separate review)  
 **Purpose:** hand off reproducible findings and next steps. This is not a release note: **no patched game JAR has been built or validated.**
 
+## Live stock smoke checkpoint — 2026-12-21
+
+**Blocked before launch.** The requested first gate is a normal startup of the untouched JAR followed by an advancing HUD over at least 30 wall-clock seconds of live play. Neither kickoff nor that interval was observed in this run. This section supersedes the earlier next steps below: do not start instrumentation until stock smoke passes.
+
+### Observed here
+
+- Read this status at `de1d79b94261a54f0334128e2669afd0d7fa2c60` and [Checkpoint 30](https://github.com/iAyenaye/E27/blob/59690f37fb118f87f09b4be06a473aa002dfc1d2/NATIVE_FPS_CHECKPOINT_30.md). The requested branch was at `de1d79b` at preflight. Checkpoint 30 is historical cadence evidence, not a same-team stock-parity result.
+- First setup blocker: no eligible paired runner; the fallback Wolfi Linux x86_64 sandbox (`uname -srm`: `Linux 4.19.0-gvisor x86_64`) had no `java`, `Xvfb` or `xvfb-run` on PATH, no `/usr/lib/jvm/*` match and no `DISPLAY`. `command -v` also found no `wine` or `xdotool`. The final optional `getconf LONG_BIT` probe failed (`command not found`, exit 127). Stopped at preflight, within the 30-minute setup limit. No fresh JDK/KEmulator version, JVM flags, launch command executed, stock hash check, startup error/screen, menu inputs or HUD samples exist for this attempt.
+- Historical reference: Zulu 8u442, KEmulator source `shinovon/KEmulator@f4c081e47801dd8dbedaf0e081fa7433dee88fe3` with CP30's emulator-side cadence instrumentation, Xvfb `1024x768x24`, SWT/GTK3, clean home with `AutoUpdate=1`, `352x416`, 1×. CP30 trace-only command from the emulator home: `java -XX:ActiveProcessorCount=2 -Xverify:all -De27.trace=/absolute/new-trace.csv -De27.parity=true -jar KEmulator_x64.jar -screen 352x416 -jar stock.jar`. Historical setup, **not** launched here. The earlier missing-Logger/SWT `Invalid image` failure was also not reproduced here.
+- No startup checks were bypassed, no CLDC verification was retried, and no harness, gameplay, RNG, replay, FPS or renderer changes were made. No seed/reseed check or gameplay tick commit boundary was verified. No traces, matched tick count or first mismatch exists. `f.o()`/`f.v()` counts cannot define a gameplay tick.
+
+### Exact next command — Windows stock smoke (handoff untested on Windows)
+
+Prerequisites: interactive Windows x64, Windows PowerShell 5.1, full x64 JDK 8 (prefer Zulu 8u442), and a fresh, working Windows x64 KEmulator package with matching SWT/native libraries and `KEmulator_x64.jar`. Set `AutoUpdate=1` in its `property.txt`; use stock settings at 1×. Extract the original JAR from the repository bundle (`eFootball_2027_Fixed.jar.zip`) and point to the extracted JAR matching the stock hash below; a patched JAR will be rejected. This handoff uses native Windows SWT instead of Linux/Xvfb/GTK3 and omits the CP30 trace/parity/split flags. The package version and menu mappings must be observed locally. No emulator patch is installed by the script.
+
+From the repo root in PowerShell (substitute the three local paths):
+
+```powershell
+.\handoff\native-fps\e27-stock-smoke.ps1 -JavaExe 'C:\e27\zulu8\bin\java.exe' -EmulatorHome 'C:\e27\KEmulator' -StockJar 'C:\e27\stock.jar'
+```
+
+The script prints the fresh `e27-stock-smoke-output/<UTC>-<id>/` folder and logs the actual JVM command, version probe, JAR hashes, stdout/stderr and any script error. Follow the normal UI and record menu/key/selection order and teams. After the lineup and **SKIP** prompt disappear and the 0–0 banner and centered ball are visible, press **Pass** (MIDP Num 5; `I` on the reference Windows keymap). Capture 30+ wall-clock seconds in live play with the advancing HUD, or capture the first error/stuck screen and stop. Send back `environment.txt`, `run-notes.txt`, the `java-version.*.log` and `kemulator.*.log` files if created, `first-error.txt` if present, and the screenshots or clip. A clean process exit alone is not a pass.
+
+Only after smoke passes, use a separate test copy with CP31's `e27-seed-stock-fixture.py`; keep normal reseeds and record whether any replace the injected values. Establish the actual live commit boundary, verify equal kickoff state and deliver identical inputs through the normal input path at the same tick and phase. Compare canonical state and RNG events at that boundary, documenting omissions. If input is wall-clock-only, report smoke evidence, not tick parity. Replay and renderer work stay deferred: the eventual 62 ms simulation tick must not depend on `paint()`, and interpolated values must never feed back into gameplay.
+
+---
+
 ## Latest checkpoint update (2026-12-21)
 
 The objective remains: keep the stock simulation tick at 62 ms; target 30 render FPS only after parity gates; preserve `main`, original JAR, and startup checks; no 2x/3x/4x physics candidates; interpolation is confined to the experimental renderer.
