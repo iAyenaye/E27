@@ -4,9 +4,49 @@
 **Branch:** `checkpoint/current-status-2026-12-21` (branched from `native-fps`; do not merge or push to `main` without separate review)  
 **Purpose:** hand off reproducible findings and next steps. This is not a release note: **no patched game JAR has been built or validated.**
 
+## Latest run update (2026-12-21)
+
+This update supersedes earlier continuation suggestions where they conflict with the current request: preserve the original startup checks and original JAR, keep the simulation tick at 62 ms, do not retry the 2x/3x/4x physics candidates, and do not begin interpolation or a faster render cadence until all parity gates pass.
+
+### What changed / what passed
+
+- No repository gameplay source, `main`, original JAR, manifest, or startup check was changed. No release/candidate JAR was produced. The test stock JAR extracted from the checkpoint archive was byte-identical to SHA-256 `74df26f197e80fe6723ec4172f6bfed0e7e6fe5bb6c2e7647cea44b728ef4646` (8,806,950 bytes).
+- The stock-only CP15 fixture run reproduced the checkpoint's stock rows exactly: 153 trajectory rows, 3 contact rows and 3 summary rows. The run intentionally omitted all higher-frequency candidate loops; no 2x/3x/4x candidate was retried. Result: `e27-ball-fixture-results.txt` in the work session (not committed to this repo).
+- Partial static inspection confirmed `b.paint()` increments `b.p` and mutates `b.c[0..9]`; `b.bP()` conditionally changes state 64/62 then calls `f.o()` followed by `f.v()`; replay dispatch reaches `b.bR()`, which calls `f.v()` while replay is active. `f.v()` contains replay-slot advancement/recording and other writes, so it cannot be moved wholesale to an unconditional update helper. This is not yet the requested full audit: gameplay writes, every RNG call, frame counters, and the full count of position read sites have not been enumerated. No renderer refactor was chosen.
+
+### Baseline, verification and emulator results
+
+- Exact untouched-stock check: SHA-256 above; original manifest and startup checks left intact.
+- Strict CLDC verification: **tool unavailable; no verifier attempt was run.** Exact availability check: `command -v preverify` → no path / exit 1. A 30-minute CLDC verification session could not be started because no CLDC `preverify` tool and target API classpath are installed. KEmulator's bundled `preverify.exe`/`preverify2.exe` are Windows executables and were not treated as a runnable strict verifier here. No CLDC compatibility claim is made.
+- FreeJ2ME pinned source `eb4ac87e9a0b212ba701691eb67ee4892b2b1173`, launched headless with the untouched stock JAR using the test harness (`timeout 24s slim/bin/java -Djava.awt.headless=true -cp classes Smoke`). Result: FreeJ2ME displayed the game's original `It appears that the game name or vendor has been modified.` alert and stayed there. Startup checks were not bypassed; this yielded no gameplay.
+- KEmulator nnx64 v2.22.1 was also launched under an Xvfb display with `-XX:ActiveProcessorCount=2 -Xverify:all` and the stock JAR. It started the emulator shell but failed before a game run: the slim Java image lacked `java.util.logging.Logger`, and SWT also reported `SWTException: Invalid image`. This is an environment/emulator launch failure, not a gameplay result or a strict CLDC check. No compatible-emulator gameplay run is complete.
+- No two-run stock gameplay trace, live-play or forward-replay state/RNG comparison, or pause/resume capture was obtained. No first divergent tick/field exists because capture did not reach the match. No simulation tick rate, successful blits/sec, distinct rendered frames/sec, frame pacing, input-to-screen latency, or interpolation delay was measured. No 30 FPS or 60 FPS result is claimed.
+- No recorder source was successfully built or saved. The first instrumentation compile failed because the slim JDK could not read ASM JARs (`error: No file system provider is available to handle this file: input/asm.jar` and `input/asm-tree.jar`; `jdk.zipfs` was not linked). Do not mistake the failed draft for a working recorder.
+
+### Exact commands/results and next step
+
+Existing stock-only fixture commands (from the isolated checkpoint copy; the local `Checkpoint15Ball.java` test copy removed the higher-frequency loop):
+
+```sh
+slim/bin/javac -cp classes -d classes Checkpoint15Ball.java
+slim/bin/java -Djava.awt.headless=true -cp classes:src/stock.jar Checkpoint15Ball cp15
+```
+
+Row comparison against `handoff/native-fps/checkpoint-31/cp15-trajectories.csv.part01` through `.part03`, `cp15-contacts.csv`, and `cp15-summary.csv` selected only `model=stock_class`; all rows matched: 153 / 3 / 3. The splitter oracle did not run any rate candidates.
+
+Next exact command: extract and verify the original stock JAR, then create the existing fixed-seed **test-only** fixture (do not overwrite the stock file):
+
+```sh
+unzip -p eFootball_2027_Fixed.jar.zip eFootball_2027_Fixed.jar > /tmp/e27-stock.jar && python3 handoff/native-fps/checkpoint-31/e27-seed-stock-fixture.py /tmp/e27-stock.jar /tmp/e27-stock-seeded-test.jar
+```
+
+After this checkpoint, first make ASM usable with the installed Java toolchain (or use a full JDK including `jdk.zipfs`), then build a fail-closed test-only recorder for a tick boundary and RNG/replay consumption. Before any renderer work: run stock twice with matching fixed teams, initial setup, seed and tick-indexed inputs in live play and separately in forward replay; compare every tick; diagnose any harness mismatch; then complete the audit and validate the stock ball fixtures. If emulator startup remains blocked, stop at the last passing stage. Keep `main`, startup checks and original JAR untouched; do not claim parity or FPS without observed measurements.
+
+---
+
 ## Executive status
 
-The stock game JAR remains the only runnable artifact in this work. Offline analyses and test utilities exist, but no deterministic full-match stock/candidate capture, production bytecode rewrite, CLDC preverification, or two-emulator candidate test has been completed. Preserve the original startup/name/vendor checks and leave `main` untouched. Do not use KEmulator hooks or emulator APIs in the shipped code; KEmulator is only one possible external test bench.
+The stock game JAR remains the only runnable game artifact in this work. Offline analyses and test utilities exist, but no deterministic full-match stock/candidate capture, production bytecode rewrite, CLDC preverification, or two-emulator candidate test has been completed. Preserve the original startup/name/vendor checks and leave `main` untouched. Do not use KEmulator hooks or emulator APIs in the shipped code; KEmulator is only one possible external test bench.
 
 The repo inventory at the checkpoint found 29 root-level `NATIVE_FPS*.md` notes (25 numbered notes and four overview/baseline/handoff/next notes), not 30. They are superseded by this status document on this branch; their prior versions remain in Git history. CSVs were not at the repository root: existing cadence/parity CSVs are already under `handoff/native-fps/checkpoint-30/`. The three CP15 ball traces in this handoff are stored under `handoff/native-fps/checkpoint-31/`.
 
