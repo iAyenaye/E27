@@ -4,9 +4,34 @@
 **Branch:** `checkpoint/current-status-2026-12-21` (branched from `native-fps`; do not merge or push to `main` without separate review)  
 **Purpose:** hand off reproducible findings and next steps. This is not a release note: **no patched game JAR has been built or validated.**
 
-## Live stock smoke checkpoint — 2026-12-21
+## Current checkpoint — 2026-12-21: Windows stock smoke PASS; Step 2 paused
 
-**Blocked before launch.** The requested first gate is a normal startup of the untouched JAR followed by an advancing HUD over at least 30 wall-clock seconds of live play. Neither kickoff nor that interval was observed in this run. This section supersedes the earlier next steps below: do not start instrumentation until stock smoke passes.
+**Step 1 — verified on Windows by the operator.** With KEmulator and Java 8, the untouched JAR launched normally, reached kickoff and ran through matches with the HUD clock advancing continuously. The operator verified this against video and execution logs and reported the pass here. The video and logs were not attached, so their paths, exact launcher flags/build versions, menu sequence, teams and measured duration were not independently reviewed or reconstructed. The previous Linux startup blocker is historical, not the current stock gate. The archived stock JAR in `eFootball_2027_Fixed.jar.zip` was separately hash-checked here: 8,806,950 bytes, SHA-256 `74df26f197e80fe6723ec4172f6bfed0e7e6fe5bb6c2e7647cea44b728ef4646`.
+
+**Step 2 — paused at the operator’s request before a recorder build.** Read-only audit used Zulu JDK 8u442, `javap -p -c -s -classpath stock.jar b f h`, and the bundled Vineflower source. Session artifact: `e27-stock-javap.txt` (disassembly; not a gameplay trace). No compatible interactive Windows runner was available here. A recorder draft was sketched but was not persisted as a buildable repository tool or validated; no seeded run, trace pair, runtime reseed finding, matched tick count, or mismatch exists. No gameplay, renderer, startup check, stock JAR, or FPS change; no CLDC retry.
+
+### Where to resume Step 2
+
+- **Candidate live commit boundary:** `b.paint(Graphics)` dispatches the current state from `b.h:I` (tableswitch at bytecode PC 7430). Case 63 invokes `bP()` at PC 8202. `bP()` handles replay/pause transitions before `f.o()` at PC 25 and `f.v()` at PC 28, then returns at PC 31. Sample immediately after that return (continuation PC 8205), before the common `b.g()` input bookkeeping at PC 8220. Require live state 63 with neither `f.g:Z` (replay) nor `f.a:Z` (pause), and validate actual runtime ordering and any out-of-boundary writes before treating this as the commit boundary. State 64 calls `bR()` separately; other paths also call `f.v()`. Count `f.o()`/`f.v()` for diagnostics only. `f.R:I` is a HUD clock counter, not a tick counter; it only advances when the clock is enabled.
+- **Kickoff and input:** For a short exhibition with two distinct teams, check the candidate tick-0 snapshot on screen: first centered kickoff after the intro with `f.w:I == f.x:I == 1`, `f.R:I == 0`, `e.a:I == e.b:I == 0`, and live state as above. This predicate is not runtime-validated. Match actual team IDs, match options and initial snapshot before counting live matches. For the same input phase on both runs, schedule normal `b.keyPressed(int)` and `b.keyReleased(int)` callbacks immediately before `b.paint()` copies `b.u:I` into `b.c[0]` (PCs 62–69). Do not write input flags directly; for a first probe try MIDP Num 5 (`53`) press at tick 1 and release at tick 2. Verify the callback, latch, and kickoff visually; wall-clock injection is smoke only.
+- **Fixture and RNG:** Use the existing CP31 tool below on a separate copy; it changes only the clock-derived seed in `h.a(I)V` to `1`. The stock startup call `h.a(2)` then sets streams 0/1 to `2`/`1`. A separate stock path, `b.ab()` at PC 241, calls `h.a(J)V` with `E` and overwrites stream 0 if taken. Occurrence/value on the chosen menu path is unverified. Leave that reseed and every stock draw intact. Log `h.a(I)V` and `h.a(J)V` and the ordered `h.c(II)I` events with phase, caller, stream, bound, return value and post-state, including setup and any between-commit events.
+- **Capture and compare:** Keep instrumentation test-only (an isolated Java 8 observer is one option; loader and callback behavior still need validation). Capture canonical ball, player slots, control/ownership, clock/score, camera and RNG at tick 0 and each validated commit. Preserve both traces, executed commands, emulator/JDK settings, input script and menu notes. Use or extend `handoff/native-fps/checkpoint-31/e27-state-parity.py` (state-only) to require complete, contiguous traces with comparable metadata, then compare ordered input and RNG logs too. Report the count of matching live ticks or the first differing tick, field or event, and the recorder’s omissions. Do not force a match.
+
+### Exact next command (not yet run)
+
+From the checkpoint checkout on the working Windows setup, with Python 3 and the original JAR already extracted to `C:\e27\stock.jar`, create a **new** test fixture (the output must not exist):
+
+```powershell
+py -3 .\handoff\native-fps\checkpoint-31\e27-seed-stock-fixture.py 'C:\e27\stock.jar' 'C:\e27\stock-cp31-test.jar'
+```
+
+Then build and validate the test-only recorder around the anchors above before recording runs. Replay and FPS work remain deferred. Preserve the eventual requirement that the 62 ms simulation tick be independent of `paint()` and that interpolated values never feed back into gameplay.
+
+---
+
+## Historical Linux smoke attempt — 2026-12-21
+
+**Blocked before launch.** The requested first gate is a normal startup of the untouched JAR followed by an advancing HUD over at least 30 wall-clock seconds of live play. Neither kickoff nor that interval was observed in this run. This was the earlier Linux attempt. The operator’s subsequent Windows pass above is the current status.
 
 ### Observed here
 
@@ -15,7 +40,7 @@
 - Historical reference: Zulu 8u442, KEmulator source `shinovon/KEmulator@f4c081e47801dd8dbedaf0e081fa7433dee88fe3` with CP30's emulator-side cadence instrumentation, Xvfb `1024x768x24`, SWT/GTK3, clean home with `AutoUpdate=1`, `352x416`, 1×. CP30 trace-only command from the emulator home: `java -XX:ActiveProcessorCount=2 -Xverify:all -De27.trace=/absolute/new-trace.csv -De27.parity=true -jar KEmulator_x64.jar -screen 352x416 -jar stock.jar`. Historical setup, **not** launched here. The earlier missing-Logger/SWT `Invalid image` failure was also not reproduced here.
 - No startup checks were bypassed, no CLDC verification was retried, and no harness, gameplay, RNG, replay, FPS or renderer changes were made. No seed/reseed check or gameplay tick commit boundary was verified. No traces, matched tick count or first mismatch exists. `f.o()`/`f.v()` counts cannot define a gameplay tick.
 
-### Exact next command — Windows stock smoke (handoff untested on Windows)
+### Original Windows stock smoke handoff (not independently rerun here)
 
 Prerequisites: interactive Windows x64, Windows PowerShell 5.1, full x64 JDK 8 (prefer Zulu 8u442), and a fresh, working Windows x64 KEmulator package with matching SWT/native libraries and `KEmulator_x64.jar`. Set `AutoUpdate=1` in its `property.txt`; use stock settings at 1×. Extract the original JAR from the repository bundle (`eFootball_2027_Fixed.jar.zip`) and point to the extracted JAR matching the stock hash below; a patched JAR will be rejected. This handoff uses native Windows SWT instead of Linux/Xvfb/GTK3 and omits the CP30 trace/parity/split flags. The package version and menu mappings must be observed locally. No emulator patch is installed by the script.
 
