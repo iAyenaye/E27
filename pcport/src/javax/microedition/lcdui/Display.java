@@ -113,6 +113,8 @@ public class Display {
     private void loadPrefs() {
         showFps = prefs.getBoolean("showFps", true);
         scalingMode = prefs.getInt("scalingMode", 0);
+        if (scalingMode < 0 || scalingMode > 1) scalingMode = 0; // bicubic was removed (glitchy)
+        prefs.putInt("scalingMode", scalingMode);
         keepAspect = prefs.getBoolean("keepAspect", true);
         fullscreen = prefs.getBoolean("fullscreen", false);
         masterVolume = prefs.getInt("masterVolume", 100);
@@ -185,7 +187,6 @@ public class Display {
                 Object hint;
                 switch (scalingMode) {
                     case 1: hint = java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR; break;
-                    case 2: hint = java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC; break;
                     default: hint = java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR; break;
                 }
                 g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
@@ -295,7 +296,7 @@ public class Display {
 
         JMenu scale = new JMenu("Scaling Filter");
         javax.swing.ButtonGroup group = new javax.swing.ButtonGroup();
-        String[] snames = { "Nearest Neighbor (sharp)", "Bilinear (smooth)", "Bicubic (smoothest)" };
+        String[] snames = { "Nearest Neighbor (sharp)", "Bilinear (smooth)" };
         for (int i = 0; i < snames.length; i++) {
             final int idx = i;
             javax.swing.JRadioButtonMenuItem rb = new javax.swing.JRadioButtonMenuItem(snames[i], scalingMode == i);
