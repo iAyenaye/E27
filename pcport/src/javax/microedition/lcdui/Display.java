@@ -213,6 +213,14 @@ public class Display {
             @Override public void windowClosing(WindowEvent e) { savePrefs(); System.exit(0); }
             @Override public void windowIconified(WindowEvent e) { if (current instanceof Canvas) ((Canvas) current).hideNotify(); }
             @Override public void windowDeiconified(WindowEvent e) { if (current instanceof Canvas) ((Canvas) current).showNotify(); }
+            @Override public void windowOpened(WindowEvent e) {
+                // the menu bar + window decorations eat client space: grow the
+                // frame once so the game area is exactly the requested size
+                java.awt.Container cp = window.getContentPane();
+                int dw = window.getWidth() - cp.getWidth();
+                int dh = window.getHeight() - cp.getHeight();
+                if (dw > 0 || dh > 0) window.setSize(window.getWidth() + dw, window.getHeight() + dh);
+            }
         });
 
         // ---- menu bar (emulator-style settings/features) ----
@@ -286,10 +294,12 @@ public class Display {
         view.add(fs);
 
         JMenu scale = new JMenu("Scaling Filter");
+        javax.swing.ButtonGroup group = new javax.swing.ButtonGroup();
         String[] snames = { "Nearest Neighbor (sharp)", "Bilinear (smooth)", "Bicubic (smoothest)" };
         for (int i = 0; i < snames.length; i++) {
             final int idx = i;
             javax.swing.JRadioButtonMenuItem rb = new javax.swing.JRadioButtonMenuItem(snames[i], scalingMode == i);
+            group.add(rb);
             rb.addActionListener(e -> { scalingMode = idx; savePrefs(); if (screen != null) screen.repaint(); });
             scale.add(rb);
         }
