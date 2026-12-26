@@ -1,0 +1,6 @@
+# build outputs / saves / captures
+pcport/classes/
+pcport/rms/
+pcport/captures/
+pcport/eFootball2027-PC.jar
+pcport/**/*.class
