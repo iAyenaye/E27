@@ -124,6 +124,11 @@ RECENT FIXES (this session)
   (window size presets up to 4K, fullscreen F11, scaling filter, aspect,
   FPS counter toggle, master volume + mute, key mapping dialog, F12
   screenshot, controls reference). Settings persist via java.util.prefs.
+- display tearing/flicker fixed: window now paints from a stable snapshot
+  (game thread never races the window repaint); smooth scaling pre-composes
+  over opaque black so transparent edges can't halo. Default filter is
+  Nearest (sharp) — bilinear/bicubic shimmer animated pixel art at the
+  bottom HUD, so use them only if you prefer smooth.
 - match loading bar/text now visible: the 200ms frame-pacing sleep ran
   before the bar was drawn (so it flashed for milliseconds); it now runs
   after the bar, so the progress bar shows for the whole frame while the
