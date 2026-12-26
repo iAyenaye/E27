@@ -37,6 +37,9 @@ public class Display {
 
     private Displayable current;
     private final BufferedImage backbuffer = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
+    /** Stable copy handed to the window; the device thread keeps painting into
+     *  backbuffer without racing the EDT (prevents tearing/flicker). */
+    private final BufferedImage snap = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
     private final Queue<Runnable> serially = new ArrayDeque<>();
 
     private final Object lock = new Object();
@@ -196,7 +199,7 @@ public class Display {
                 int ox = (cw - dw) / 2, oy = (ch - dh) / 2;
                 g2.setColor(java.awt.Color.BLACK);
                 g2.fillRect(0, 0, cw, ch);
-                g2.drawImage(backbuffer, ox, oy, dw, dh, null);
+                g2.drawImage(snap, ox, oy, dw, dh, null);
             }
         };
         screen.setFocusable(true);
@@ -519,6 +522,13 @@ public class Display {
             drawFpsOverlay(awt);
             awt.dispose();
             lastPaintMillis = System.currentTimeMillis();
+            // stable copy for the window (no tearing with the EDT), pre-composed
+            // over opaque black so smooth scaling cannot halo transparent edges
+            java.awt.Graphics2D sg = snap.createGraphics();
+            sg.setColor(java.awt.Color.BLACK);
+            sg.fillRect(0, 0, SCREEN_W, SCREEN_H);
+            sg.drawImage(backbuffer, 0, 0, null);
+            sg.dispose();
         } catch (Throwable t) {
             logThrowable("paint()", t);
         }
