@@ -39,7 +39,7 @@ public class Display {
     private final BufferedImage backbuffer = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
     /** Stable copy handed to the window; the device thread keeps painting into
      *  backbuffer without racing the EDT (prevents tearing/flicker). */
-    private final BufferedImage snap = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
+    private BufferedImage snap = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
     private final Queue<Runnable> serially = new ArrayDeque<>();
 
     private final Object lock = new Object();
@@ -60,6 +60,8 @@ public class Display {
     private int scalingMode = 0; // 0=nearest 1=bilinear 2=bicubic
     private boolean keepAspect = true;
     private boolean fullscreen = false;
+    private int windowPreset = 0; // 0=fit, 1..4 = 1x..4x, 5..8 = 720p..4K
+    private int screenAspect = 0; // 0=original, 1=4:3, 2=16:9, 3=21:9
     private int masterVolume = 100;
     private boolean muted = false;
     private final Map<Integer, Integer> keyMap = new HashMap<>();
@@ -73,6 +75,7 @@ public class Display {
 
     Display() {
         loadPrefs();
+        ensureSnapSize();
     }
 
     public static Display getDisplay(MIDlet midlet) {
@@ -98,9 +101,10 @@ public class Display {
 
     /** Grabs the current backbuffer contents (headless testing / screenshots). */
     public BufferedImage capture() {
-        BufferedImage copy = new BufferedImage(SCREEN_W, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage copy = new BufferedImage(snap.getWidth(), snap.getHeight(),
+                BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = copy.createGraphics();
-        g.drawImage(backbuffer, 0, 0, null);
+        g.drawImage(snap, 0, 0, null);
         g.dispose();
         return copy;
     }
@@ -117,6 +121,10 @@ public class Display {
         prefs.putInt("scalingMode", scalingMode);
         keepAspect = prefs.getBoolean("keepAspect", true);
         fullscreen = prefs.getBoolean("fullscreen", false);
+        windowPreset = prefs.getInt("windowPreset", 0);
+        if (windowPreset < 0 || windowPreset > 8) windowPreset = 0;
+        screenAspect = prefs.getInt("screenAspect", 0);
+        if (screenAspect < 0 || screenAspect > 3) screenAspect = 0;
         masterVolume = prefs.getInt("masterVolume", 100);
         muted = prefs.getBoolean("muted", false);
         String km = prefs.get("keymap", null);
@@ -158,6 +166,8 @@ public class Display {
         prefs.putInt("scalingMode", scalingMode);
         prefs.putBoolean("keepAspect", keepAspect);
         prefs.putBoolean("fullscreen", fullscreen);
+        prefs.putInt("windowPreset", windowPreset);
+        prefs.putInt("screenAspect", screenAspect);
         prefs.putInt("masterVolume", masterVolume);
         prefs.putBoolean("muted", muted);
         StringBuilder sb = new StringBuilder();
@@ -192,11 +202,11 @@ public class Display {
                 g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
                 int cw = getWidth(), ch = getHeight();
                 if (cw <= 0 || ch <= 0) return;
-                double sx = cw / (double) SCREEN_W;
-                double sy = ch / (double) SCREEN_H;
+                double sx = cw / (double) snap.getWidth();
+                double sy = ch / (double) snap.getHeight();
                 double s = keepAspect ? Math.min(sx, sy) : Math.max(sx, sy);
-                int dw = (int) Math.round(SCREEN_W * s);
-                int dh = (int) Math.round(SCREEN_H * s);
+                int dw = (int) Math.round(snap.getWidth() * s);
+                int dh = (int) Math.round(snap.getHeight() * s);
                 int ox = (cw - dw) / 2, oy = (ch - dh) / 2;
                 g2.setColor(java.awt.Color.BLACK);
                 g2.fillRect(0, 0, cw, ch);
@@ -251,6 +261,7 @@ public class Display {
         screen.requestFocusInWindow();
 
         if (fullscreen) applyFullscreen(true);
+        else if (windowPreset != 0 && (windowScale <= 0 || windowScale == 2)) applyWindowPreset();
     }
 
     private JMenuBar buildMenuBar() {
@@ -289,9 +300,22 @@ public class Display {
         }
         view.add(size);
 
+        JMenu aspectMenu = new JMenu("Screen Aspect");
+        javax.swing.ButtonGroup aspectGroup = new javax.swing.ButtonGroup();
+        String[] anames = { "Original (352x416)", "4:3", "16:9", "21:9" };
+        for (int i = 0; i < anames.length; i++) {
+            final int idx = i;
+            javax.swing.JRadioButtonMenuItem rb =
+                    new javax.swing.JRadioButtonMenuItem(anames[i], screenAspect == i);
+            aspectGroup.add(rb);
+            rb.addActionListener(e -> Display.setScreenAspect(idx));
+            aspectMenu.add(rb);
+        }
+        view.add(aspectMenu);
+
         JMenuItem fs = new JMenuItem("Fullscreen (F11)");
         fs.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0));
-        fs.addActionListener(e -> toggleFullscreen());
+        fs.addActionListener(e -> Display.setFullscreen(!fullscreen));
         view.add(fs);
 
         JMenu scale = new JMenu("Scaling Filter");
@@ -301,17 +325,17 @@ public class Display {
             final int idx = i;
             javax.swing.JRadioButtonMenuItem rb = new javax.swing.JRadioButtonMenuItem(snames[i], scalingMode == i);
             group.add(rb);
-            rb.addActionListener(e -> { scalingMode = idx; savePrefs(); if (screen != null) screen.repaint(); });
+            rb.addActionListener(e -> Display.setScalingMode(idx));
             scale.add(rb);
         }
         view.add(scale);
 
         javax.swing.JCheckBoxMenuItem aspect = new javax.swing.JCheckBoxMenuItem("Keep Aspect Ratio", keepAspect);
-        aspect.addActionListener(e -> { keepAspect = aspect.isSelected(); savePrefs(); if (screen != null) screen.repaint(); });
+        aspect.addActionListener(e -> Display.setKeepAspect(aspect.isSelected()));
         view.add(aspect);
 
         javax.swing.JCheckBoxMenuItem fps = new javax.swing.JCheckBoxMenuItem("Show FPS Counter", showFps);
-        fps.addActionListener(e -> { showFps = fps.isSelected(); savePrefs(); });
+        fps.addActionListener(e -> Display.setShowFps(fps.isSelected()));
         view.add(fps);
 
         bar.add(view);
@@ -319,14 +343,14 @@ public class Display {
         // ---- Audio ----
         JMenu audio = new JMenu("Audio");
         javax.swing.JCheckBoxMenuItem muteItem = new javax.swing.JCheckBoxMenuItem("Mute", muted);
-        muteItem.addActionListener(e -> { muted = muteItem.isSelected(); savePrefs(); });
+        muteItem.addActionListener(e -> Display.setMuted(muteItem.isSelected()));
         audio.add(muteItem);
         JMenuItem vol = new JMenuItem("Master Volume...");
         vol.addActionListener(e -> {
             javax.swing.JSlider sl = new javax.swing.JSlider(0, 100, masterVolume);
             sl.setMajorTickSpacing(25); sl.setMinorTickSpacing(5); sl.setPaintTicks(true); sl.setPaintLabels(true);
             int r = JOptionPane.showConfirmDialog(window, sl, "Master Volume", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (r == JOptionPane.OK_OPTION) { masterVolume = sl.getValue(); savePrefs(); }
+            if (r == JOptionPane.OK_OPTION) { Display.setMasterVolume(sl.getValue()); }
         });
         audio.add(vol);
         audio.addSeparator();
@@ -339,7 +363,7 @@ public class Display {
         remap.addActionListener(e -> openKeyMapDialog());
         ctrl.add(remap);
         JMenuItem resetKeys = new JMenuItem("Reset Keys to Default");
-        resetKeys.addActionListener(e -> { keyMap.clear(); loadPrefs(); keyMap.clear(); loadPrefs(); savePrefs(); JOptionPane.showMessageDialog(window, "Key mapping reset."); });
+        resetKeys.addActionListener(e -> { keyMap.clear(); prefs.remove("keymap"); loadPrefs(); savePrefs(); JOptionPane.showMessageDialog(window, "Key mapping reset."); });
         ctrl.add(resetKeys);
         bar.add(ctrl);
 
@@ -533,13 +557,7 @@ public class Display {
             drawFpsOverlay(awt);
             awt.dispose();
             lastPaintMillis = System.currentTimeMillis();
-            // stable copy for the window (no tearing with the EDT), pre-composed
-            // over opaque black so smooth scaling cannot halo transparent edges
-            java.awt.Graphics2D sg = snap.createGraphics();
-            sg.setColor(java.awt.Color.BLACK);
-            sg.fillRect(0, 0, SCREEN_W, SCREEN_H);
-            sg.drawImage(backbuffer, 0, 0, null);
-            sg.dispose();
+            composeView();
         } catch (Throwable t) {
             logThrowable("paint()", t);
         }
@@ -595,4 +613,185 @@ public class Display {
             else ((Canvas) current).keyReleased(phone);
         }
     }
+
+    // ---- Ayenaye in-game options: public runtime accessors ----
+    public static void setScalingMode(int mode) {
+        if (instance == null) return;
+        instance.scalingMode = Math.max(0, Math.min(1, mode));
+        instance.savePrefs();
+        if (instance.screen != null) instance.screen.repaint();
+        refreshMenuBar();
+    }
+    public static int getScalingMode() { return instance != null ? instance.scalingMode : 0; }
+
+    public static void setKeepAspect(boolean keep) {
+        if (instance == null) return;
+        instance.keepAspect = keep;
+        instance.savePrefs();
+        if (instance.screen != null) instance.screen.repaint();
+        refreshMenuBar();
+    }
+    public static boolean getKeepAspect() { return instance == null || instance.keepAspect; }
+
+    public static void setShowFps(boolean show) {
+        if (instance == null) return;
+        instance.showFps = show;
+        instance.savePrefs();
+        refreshMenuBar();
+    }
+    public static boolean getShowFps() { return instance != null && instance.showFps; }
+
+    private static void onEdt(Runnable r) {
+        if (javax.swing.SwingUtilities.isEventDispatchThread()) r.run();
+        else javax.swing.SwingUtilities.invokeLater(r);
+    }
+
+    private static void refreshMenuBar() {
+        if (instance == null) return;
+        final Display d = instance;
+        onEdt(() -> { if (d.window != null) d.window.setJMenuBar(d.buildMenuBar()); });
+    }
+
+    public static void setFullscreen(boolean fs) {
+        if (instance == null) return;
+        final Display d = instance;
+        onEdt(() -> { d.applyFullscreen(fs); d.window.setJMenuBar(d.buildMenuBar()); });
+    }
+    public static boolean getFullscreen() { return instance != null && instance.fullscreen; }
+
+    public static void setMasterVolume(int vol) {
+        if (instance == null) return;
+        instance.masterVolume = Math.max(0, Math.min(100, vol));
+        instance.savePrefs();
+        javax.microedition.media.Manager.setMaster(instance.masterVolume, instance.muted);
+        refreshMenuBar();
+    }
+    public static int getMasterVolume() { return instance != null ? instance.masterVolume : 100; }
+
+    public static void setMuted(boolean m) {
+        if (instance == null) return;
+        instance.muted = m;
+        instance.savePrefs();
+        javax.microedition.media.Manager.setMaster(instance.masterVolume, instance.muted);
+        refreshMenuBar();
+    }
+    public static boolean getMuted() { return instance != null && instance.muted; }
+
+    private int viewWidth() {
+        switch (screenAspect) {
+            case 1:
+                return (int) Math.round(SCREEN_H * 4.0 / 3.0);
+            case 2:
+                return (int) Math.round(SCREEN_H * 16.0 / 9.0);
+            case 3:
+                return (int) Math.round(SCREEN_H * 21.0 / 9.0);
+            default:
+                return SCREEN_W;
+        }
+    }
+
+    private void ensureSnapSize() {
+        int w = viewWidth();
+        if (snap.getWidth() != w || snap.getHeight() != SCREEN_H) {
+            snap = new BufferedImage(w, SCREEN_H, BufferedImage.TYPE_INT_ARGB);
+        }
+    }
+
+    private void composeView() {
+        ensureSnapSize();
+        java.awt.Graphics2D sg = snap.createGraphics();
+        Object hint = scalingMode == 1
+                ? java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR
+                : java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR;
+        sg.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
+        sg.setColor(java.awt.Color.BLACK);
+        sg.fillRect(0, 0, snap.getWidth(), snap.getHeight());
+        sg.drawImage(backbuffer, 0, 0, snap.getWidth(), snap.getHeight(), null);
+        sg.dispose();
+    }
+
+    public static void setScreenAspect(int mode) {
+        if (instance == null) return;
+        instance.screenAspect = Math.max(0, Math.min(3, mode));
+        instance.savePrefs();
+        instance.ensureSnapSize();
+        refreshMenuBar();
+        if (instance.screen != null) instance.screen.repaint();
+    }
+
+    public static int getScreenAspect() {
+        return instance != null ? instance.screenAspect : 0;
+    }
+
+    /** Applies the current window preset (0=fit screen, 1..4 = 1x..4x, 5..8 = 720p..4K). */
+    private void applyWindowPreset() {
+        if (window == null) return;
+        if (windowPreset == 0) {
+            Dimension max;
+            try {
+                max = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+                        .getMaximumWindowBounds().getSize();
+            } catch (Throwable t) {
+                max = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+            }
+            double fit = Math.min((max.width - 24) / (double) viewWidth(),
+                                  (max.height - 48) / (double) SCREEN_H);
+            setWindowSize(Math.max(200, (int) Math.round(viewWidth() * fit)),
+                          Math.max(240, (int) Math.round(SCREEN_H * fit)));
+        } else if (windowPreset <= 4) {
+            int s = windowPreset;
+            setWindowSize(viewWidth() * s, SCREEN_H * s);
+        } else {
+            int[][] presets = { {1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160} };
+            int[] wh = presets[windowPreset - 5];
+            setWindowSize(wh[0], wh[1]);
+        }
+    }
+
+    public static void setWindowPreset(int idx) {
+        if (instance == null) return;
+        final Display d = instance;
+        d.windowPreset = Math.max(0, Math.min(8, idx));
+        d.savePrefs();
+        onEdt(d::applyWindowPreset);
+    }
+    public static int getWindowPreset() { return instance != null ? instance.windowPreset : 0; }
+
+    /** Opens the key mapping dialog on the EDT (safe to call from the game thread). */
+    public static void openKeyMap() {
+        if (instance == null || instance.window == null) return;
+        final Display d = instance;
+        onEdt(d::openKeyMapDialog);
+    }
+
+    public static void resetKeyMapping() {
+        if (instance == null) return;
+        instance.keyMap.clear();
+        instance.prefs.remove("keymap");
+        instance.loadPrefs();
+        instance.savePrefs();
+    }
+
+    /** Resets every Display setting to its default, saves, and applies live. */
+    public static void resetAllSettings() {
+        if (instance == null) return;
+        final Display d = instance;
+        d.showFps = true;
+        d.scalingMode = 0;
+        d.keepAspect = true;
+        d.masterVolume = 100;
+        d.muted = false;
+        d.windowPreset = 0;
+        final boolean wasFs = d.fullscreen;
+        d.fullscreen = false;
+        d.savePrefs();
+        javax.microedition.media.Manager.setMaster(d.masterVolume, d.muted);
+        onEdt(() -> {
+            if (wasFs) d.applyFullscreen(false);
+            d.applyWindowPreset();
+            if (d.window != null) d.window.setJMenuBar(d.buildMenuBar());
+            if (d.screen != null) d.screen.repaint();
+        });
+    }
+
 }

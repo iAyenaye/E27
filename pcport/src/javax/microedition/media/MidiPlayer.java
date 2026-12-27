@@ -306,7 +306,9 @@ final class MidiPlayer implements Player, VolumeControl {
 
         @Override
         public void send(javax.sound.midi.MidiMessage msg, long timeStamp) {
-            if (muted) {
+            int master = Manager.getMasterLevel();
+            boolean masterMute = Manager.isMasterMuted();
+            if (muted || masterMute || master == 0) {
                 if (msg instanceof ShortMessage) {
                     ShortMessage sm = (ShortMessage) msg;
                     if (sm.getCommand() == ShortMessage.NOTE_ON && sm.getData2() > 0) return; // drop audible note-ons
@@ -314,7 +316,7 @@ final class MidiPlayer implements Player, VolumeControl {
             } else if (msg instanceof ShortMessage) {
                 ShortMessage sm = (ShortMessage) msg;
                 if (sm.getCommand() == ShortMessage.NOTE_ON && sm.getData2() > 0) {
-                    int vel = Math.max(1, (sm.getData2() * volumeLevel) / 100);
+                    int vel = Math.max(1, (sm.getData2() * volumeLevel * master) / 10000);
                     try {
                         ShortMessage scaled = new ShortMessage(sm.getStatus(), sm.getData1(), vel);
                         sink.send(scaled, timeStamp);

@@ -31,6 +31,7 @@ final class SamplePlayer implements Player, VolumeControl {
 
     SamplePlayer(byte[] wav) {
         this.wav = wav;
+        ACTIVE.add(this);
     }
 
     private void ensureLoaded() throws MediaException {
@@ -67,16 +68,25 @@ final class SamplePlayer implements Player, VolumeControl {
         try {
             FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
             float dB;
-            if (muted || volumeLevel == 0) {
+            int m = Manager.getMasterLevel();
+            if (muted || volumeLevel == 0 || Manager.isMasterMuted() || m == 0) {
                 dB = gain.getMinimum();
             } else {
-                dB = (float) (20.0 * Math.log10(Math.max(0.0001, volumeLevel / 100.0)));
+                double lvl = (volumeLevel / 100.0) * (m / 100.0);
+                dB = (float) (20.0 * Math.log10(Math.max(0.0001, lvl)));
             }
             dB = Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), dB));
             gain.setValue(dB);
         } catch (IllegalArgumentException ignore) {
             // no gain control on this line; leave at hardware default
         }
+    }
+
+    // ---- master volume/mute change notification ----
+    private static final java.util.List<SamplePlayer> ACTIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static void refreshAll() {
+        for (SamplePlayer sp : ACTIVE) sp.applyVolume();
     }
 
     @Override
@@ -121,6 +131,7 @@ final class SamplePlayer implements Player, VolumeControl {
     @Override
     public void close() {
         closeQuietly();
+        ACTIVE.remove(this);
         state = CLOSED;
     }
 

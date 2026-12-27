@@ -487,8 +487,8 @@ public final class b extends Canvas implements Runnable {
       25244
    };
    private static int[] k_c = new int[]{2, 24, 25, 26, 27, 5, 109, 13, 17, 18, 49, 50, 88, 56, 110, 92, 86, 90, 89};
-   public static final int[] b_c_2 = new int[]{
-      1, 10, 0, 6, 0, 6, 0, 2, 1, 2, 0, 2, 0, 3, 1, 2, 0, 10, 0, 2, 1, 2, 1, 12, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 1, 2, 0, 6
+    public static int[] b_c_2 = new int[]{
+      1, 10, 0, 6, 0, 6, 0, 2, 1, 2, 0, 2, 0, 3, 1, 2, 0, 10, 0, 2, 1, 2, 1, 12, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 1, 2, 0, 6, 0, 2, 1, 2, 0, 2, 1, 2, 100, 101, 0, 2, 0, 9
    };
    private static short[][] a_c_2 = new short[][]{
       {-1, (short)b_c_2[5], 79},
@@ -2015,6 +2015,9 @@ public final class b extends Canvas implements Runnable {
             }
 
             b_c_2[var1] = var2;
+            if (var1 >= 40) {
+               ayOnOption(var1, var2);
+            }
             if (var1 == 6) {
                if (var2 == 1) {
                   a.a(0, false);
@@ -5311,7 +5314,7 @@ public final class b extends Canvas implements Runnable {
 
          if (c_c_12 >= b_c_13 && an >= 76) {
             if (c_c_4 == 1) {
-               a_c_13 = a((char)(49 + b_c_2[4]), 542);
+               a_c_13 = a((char)(49 + b_c_2[4]), 542); ayEnsureLabels();
                a_6(1);
             } else {
                a_6(0);
@@ -10068,6 +10071,7 @@ public final class b extends Canvas implements Runnable {
    }
 
    public void paint(Graphics var1) {
+      ayInit();
       if (i_c_5 && E_c_1 != null) {
          a_c_4.setColor(0);
          a_c_4.fillRect(0, 0, 416, 416);
@@ -10110,7 +10114,7 @@ public final class b extends Canvas implements Runnable {
             new StringBuffer().append("Exit state: ").append(h_c_2).toString();
             switch (h_c_2) {
                case 0:
-                  a_c_13 = a((char)(49 + b_c_2[4]), 542);
+                  a_c_13 = a((char)(49 + b_c_2[4]), 542); ayEnsureLabels();
                   m(79, 242);
                   j(2);
                   l(79, 0);
@@ -10812,7 +10816,7 @@ public final class b extends Canvas implements Runnable {
                   break;
                case 61:
                   if (V != b_c_2[4]) {
-                     a_c_13 = a((char)(49 + b_c_2[4]), 540);
+                     a_c_13 = a((char)(49 + b_c_2[4]), 540); ayEnsureLabels();
                      f();
                   }
                   break;
@@ -10896,7 +10900,7 @@ public final class b extends Canvas implements Runnable {
             new StringBuffer().append("Enter state: ").append(U).toString();
             switch (h_c_2 = U) {
                case 0:
-                  a_c_13 = e_c_4;
+                  a_c_13 = e_c_4; ayEnsureLabels();
                   c_c_11 = a_c_2[0];
                   m(79, 26);
                   j(0);
@@ -11392,6 +11396,42 @@ public final class b extends Canvas implements Runnable {
                   break;
                case 85:
                   bK();
+                  break;
+               case 86:
+                  ayEnter(AY_MAIN);
+                  break;
+               case 87:
+                  ayEnter(AY_ASPECT);
+                  break;
+               case 88:
+                  javax.microedition.lcdui.Display.openKeyMap();
+                  a_6(-1);
+                  h_c_2 = 95;
+                  break;
+               case 89:
+                  javax.microedition.lcdui.Display.resetKeyMapping();
+                  a_6(-1);
+                  h_c_2 = 95;
+                  break;
+               case 90:
+                  ayApplyDefaults();
+                  a_6(-1);
+                  h_c_2 = 86;
+                  break;
+               case 91:
+                  ayEnter(AY_CONTROLLER);
+                  break;
+               case 92:
+                  ayEnter(AY_ABOUT);
+                  break;
+               case 93:
+                  ayEnter(AY_DISPLAY);
+                  break;
+               case 94:
+                  ayEnter(AY_AUDIO);
+                  break;
+               case 95:
+                  ayEnter(AY_KEYBOARD);
             }
 
             ak = -1;
@@ -11628,6 +11668,27 @@ public final class b extends Canvas implements Runnable {
                break;
             case 85:
                bL();
+               break;
+            case 86:
+               ayPaint(542);
+               break;
+            case 87:
+               ayPaint(546);
+               break;
+            case 91:
+               ayPaint(547);
+               break;
+            case 92:
+               ayPaint(548);
+               break;
+            case 93:
+               ayPaint(543);
+               break;
+            case 94:
+               ayPaint(544);
+               break;
+            case 95:
+               ayPaint(545);
          }
 
          g();
@@ -12100,4 +12161,166 @@ public final class b extends Canvas implements Runnable {
    private static <T extends Throwable> void sneakyThrow0(Throwable var0) throws T {
       throw (T)var0;
    }
+   // ===================== Ayenaye in-game options (PC port) =====================
+   private static final int AY_BASE = 542;
+   private static final String[] AY_LABELS = new String[]{
+      "AYENAYE", "DISPLAY", "AUDIO", "KEYBOARD", "ASPECT RATIO", "CONTROLLER", "ABOUT",
+      "SCALING FILTER", "NEAREST", "BILINEAR", "KEEP ASPECT RATIO", "FULLSCREEN",
+      "FPS COUNTER", "WINDOW SIZE", "FIT SCREEN", "1X", "2X", "3X", "4X", "720P", "1080P", "1440P", "4K",
+      "MASTER VOLUME", "MUTE", "KEY MAPPING", "RESET KEYS", "RESET SETTINGS",
+      "ORIGINAL 352X416 PITCH GEOMETRY", "IS UNCHANGED IN THIS BUILD.",
+      "WIDESCREEN THAT SHOWS MORE PITCH", "IS PLANNED FOR A LATER UPDATE.",
+      "NO GAMEPAD SUPPORT IN THIS BUILD.", "KEYBOARD ONLY.",
+      "AYENAYE OPTIONS - PC PORT", "SETTINGS ARE SAVED TO PC PREFS.",
+      "ENGINE CADENCE ABOUT 16 TICKS/S.", "ORIGINAL GAME DATA UNTOUCHED."
+   };
+   private static final short[] AY_MAIN = {120, 121, 122, 123, 124, 125, 126, 127};
+   private static final short[] AY_DISPLAY = {128, 129, 130, 131, 132, 133};
+   private static final short[] AY_AUDIO = {134, 135, 136};
+   private static final short[] AY_KEYBOARD = {137, 138, 139};
+   private static final short[] AY_ASPECT = {140, 141, 142, 143, 144};
+   private static final short[] AY_CONTROLLER = {145, 146, 147};
+   private static final short[] AY_ABOUT = {148, 149, 150, 151, 152};
+   private static boolean ayReady;
+
+   private static final void ayInit() {
+      if (ayReady) return;
+      ayReady = true;
+      javax.microedition.lcdui.Display.getDisplay(null);
+      if (a_c_1 != null && a_c_1.length == 357) {
+         short[] n = new short[357 + 102];
+         System.arraycopy(a_c_1, 0, n, 0, 357);
+         int p = 357;
+         // 119: OPTIONS menu entry -> state 86
+         n[p++] = 542; n[p++] = -1; n[p++] = (short)(86 << 4);
+         // 120..127: main Ayenaye list
+         n[p++] = 543; n[p++] = -1; n[p++] = (short)(93 << 4); // DISPLAY
+         n[p++] = 544; n[p++] = -1; n[p++] = (short)(94 << 4); // AUDIO
+         n[p++] = 546; n[p++] = -1; n[p++] = (short)(87 << 4); // ASPECT RATIO
+         n[p++] = 545; n[p++] = -1; n[p++] = (short)(95 << 4); // KEYBOARD
+         n[p++] = 547; n[p++] = -1; n[p++] = (short)(91 << 4); // CONTROLLER
+         n[p++] = 569; n[p++] = -1; n[p++] = (short)(90 << 4); // RESET SETTINGS
+         n[p++] = 548; n[p++] = -1; n[p++] = (short)(92 << 4); // ABOUT
+         n[p++] = 3;   n[p++] = -1; n[p++] = 2;                // BACK
+         // 128..133: DISPLAY list
+         n[p++] = 549; n[p++] = 550; n[p++] = (short)(1 | (40 << 4)); // SCALING FILTER
+         n[p++] = 552; n[p++] = 248; n[p++] = (short)(1 | (42 << 4)); // KEEP ASPECT RATIO
+         n[p++] = 553; n[p++] = 248; n[p++] = (short)(1 | (44 << 4)); // FULLSCREEN
+         n[p++] = 554; n[p++] = 248; n[p++] = (short)(1 | (46 << 4)); // FPS COUNTER
+         n[p++] = 555; n[p++] = 556; n[p++] = (short)(1 | (52 << 4)); // WINDOW SIZE
+         n[p++] = 3;   n[p++] = -1;  n[p++] = 2;                       // BACK
+         // 134..136: AUDIO list
+         n[p++] = 565; n[p++] = -1;  n[p++] = (short)(1 | (48 << 4)); // MASTER VOLUME
+         n[p++] = 566; n[p++] = 248; n[p++] = (short)(1 | (50 << 4)); // MUTE
+         n[p++] = 3;   n[p++] = -1;  n[p++] = 2;                       // BACK
+         // 137..139: KEYBOARD list
+         n[p++] = 567; n[p++] = -1; n[p++] = (short)(88 << 4); // KEY MAPPING
+         n[p++] = 568; n[p++] = -1; n[p++] = (short)(89 << 4); // RESET KEYS
+         n[p++] = 3;   n[p++] = -1; n[p++] = 2;                // BACK
+         // 140..144: ASPECT RATIO info
+         n[p++] = 570; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 571; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 572; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 573; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 3;   n[p++] = -1; n[p++] = 2;
+         // 145..147: CONTROLLER info
+         n[p++] = 574; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 575; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 3;   n[p++] = -1; n[p++] = 2;
+         // 148..152: ABOUT info
+         n[p++] = 576; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 577; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 578; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 579; n[p++] = -1; n[p++] = (short)32768;
+         n[p++] = 3;   n[p++] = -1; n[p++] = 2;
+         a_c_1 = n;
+      }
+
+      if (a_c_2 != null && a_c_2.length > 15) {
+         short[] ol = a_c_2[15];
+         if (ol != null && ol.length == 7 && ol[4] == 15) {
+            a_c_2[15] = new short[]{13, 14, 84, 53, 15, 119, 54, 56};
+         }
+      }
+
+      aySyncFromDisplay();
+      ayEnsureLabels();
+   }
+
+   private static final void ayEnsureLabels() {
+      if (a_c_13 == null || a_c_13.length < 540) return;
+      if (a_c_13.length >= AY_BASE + AY_LABELS.length) return;
+      String[] n = new String[AY_BASE + AY_LABELS.length];
+      System.arraycopy(a_c_13, 0, n, 0, Math.min(a_c_13.length, AY_BASE));
+      System.arraycopy(AY_LABELS, 0, n, AY_BASE, AY_LABELS.length);
+      a_c_13 = n;
+   }
+
+   private static final void aySyncFromDisplay() {
+      if (b_c_2 == null || b_c_2.length < 54) return;
+      b_c_2[40] = javax.microedition.lcdui.Display.getScalingMode();
+      b_c_2[42] = javax.microedition.lcdui.Display.getKeepAspect() ? 1 : 0;
+      b_c_2[44] = javax.microedition.lcdui.Display.getFullscreen() ? 1 : 0;
+      b_c_2[46] = javax.microedition.lcdui.Display.getShowFps() ? 1 : 0;
+      b_c_2[48] = javax.microedition.lcdui.Display.getMasterVolume();
+      b_c_2[50] = javax.microedition.lcdui.Display.getMuted() ? 1 : 0;
+      b_c_2[52] = javax.microedition.lcdui.Display.getWindowPreset();
+   }
+
+   private static final void ayOnOption(int var0, int var1) {
+      switch (var0) {
+         case 40:
+            javax.microedition.lcdui.Display.setScalingMode(var1);
+            break;
+         case 42:
+            javax.microedition.lcdui.Display.setKeepAspect(var1 == 1);
+            break;
+         case 44:
+            javax.microedition.lcdui.Display.setFullscreen(var1 == 1);
+            break;
+         case 46:
+            javax.microedition.lcdui.Display.setShowFps(var1 == 1);
+            break;
+         case 48:
+            javax.microedition.lcdui.Display.setMasterVolume(var1);
+            break;
+         case 50:
+            javax.microedition.lcdui.Display.setMuted(var1 == 1);
+            break;
+         case 52:
+            javax.microedition.lcdui.Display.setWindowPreset(var1);
+            break;
+      }
+   }
+
+   private static final void ayApplyDefaults() {
+      javax.microedition.lcdui.Display.resetAllSettings();
+      aySyncFromDisplay();
+   }
+
+   private static final void ayEnter(short[] var0) {
+      aySyncFromDisplay();
+      c_c_11 = var0;
+      k(-1);
+      n_c_3 = 3;
+   }
+
+   private static final void ayPaint(int var0) {
+      p();
+      d(true);
+      if ((av & -2) != 0) {
+         if (a_c_17 == 0) {
+            j(0, 6715272);
+            k(var0, al);
+            A();
+         } else {
+            f.v();
+            i(var0);
+         }
+      }
+
+      a((String[]) null);
+      d();
+   }
+
 }

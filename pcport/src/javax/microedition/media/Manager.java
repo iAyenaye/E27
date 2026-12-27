@@ -71,4 +71,18 @@ public final class Manager {
     public static TimeBase getSystemTimeBase() {
         return () -> System.nanoTime() / 1000;
     }
+
+    // ---- Ayenaye: master volume/mute for in-game options ----
+    private static volatile int masterLevel = 100;
+    private static volatile boolean masterMuted = false;
+
+    public static void setMaster(int level, boolean muted) {
+        masterLevel = Math.max(0, Math.min(100, level));
+        masterMuted = muted;
+        SamplePlayer.refreshAll();
+    }
+
+    public static int getMasterLevel() { return masterLevel; }
+    public static boolean isMasterMuted() { return masterMuted; }
+
 }
